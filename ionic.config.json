@@ -1,0 +1,7 @@
+{
+  "name": "welk1-app",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
