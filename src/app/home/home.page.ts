@@ -1,15 +1,17 @@
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonInput, IonList, IonItem, IonLabel } from '@ionic/angular';
 
 //Ionic Storage: Import
 import { StorageService } from '../services/storage';
+import { retry } from 'rxjs';
 
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonItem, IonList, IonCardContent, IonCardSubtitle, IonCardTitle, IonCardHeader, IonCard, IonButton, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, RouterLink, IonLabel],
+  imports: [FormsModule, IonItem, IonList, IonCardContent, IonCardSubtitle, IonCardTitle, IonCardHeader, IonCard, IonButton, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, RouterLink, IonLabel],
 })
 export class HomePage {
 
@@ -81,6 +83,13 @@ export class HomePage {
     const alunos = await this.storageService.buscar('alunos');
 
     this.alunosSalvos = alunos ?? [];
+
+    //Tratar quando a lista de alunos estiver vazia.
+    if (this.alunosSalvos.length === 0) {
+      alert('Nenhum aluno cadastrado!');
+      return;
+    }
+
     this.cdr.detectChanges();
 
     console.log('Alunos na tela:', this.alunosSalvos.length);
@@ -92,7 +101,29 @@ export class HomePage {
 
   //Adicionar alunos no armazenamento local
   async adicionarAlunoLista(): Promise<void> {
+
+    //impedir que um aluno seja cadastrado sem nome.
+    if (!this.nome.trim()) {
+      alert('Digite o nome do aluno!');
+      return;
+    }
+
     const alunos = await this.storageService.buscar('alunos') ?? [];
+
+    //Impedir o cadastro de alunos duplicados.
+    const existe = alunos.some(
+      (aluno: any) => aluno.nome.toLowerCase() === this.nome.trim().toLocaleLowerCase());
+    
+    //impedir que a idade seja inválida.
+    if (this.idade === null || this.idade <= 0) {
+      alert('Digite uma idade válida!');
+      return;
+    }
+
+      if (existe) {
+        alert('Este aluno já está cadastrado!');
+        return;
+      }
 
     const novoAluno = {
       nome: 'Pedro',
@@ -122,7 +153,7 @@ export class HomePage {
     this.cdr.detectChanges();
   }
   
-  alunoEditado: string | null = null;
+  alunoEditando: string | null = null;
   novoNome: string = '';
 
   nome: string = '';
@@ -135,21 +166,21 @@ mostrarMensagem(): void {
 }
 
 iniciarEdicao(aluno: any): void {
-  this.alunoEditado = aluno.name;
+  this.alunoEditando = aluno.nome;
   this.novoNome = aluno.nome;
   this.idade = aluno.idade;
 }
 
 //Método que salva as alterações.
 async salvarEdicao(): Promise<void> {
-  if (this.alunoEditado === null) {
+  if (this.alunoEditando === null) {
     return;
   }
 
   const alunos = await this.storageService.buscar('alunos') ?? [];
 
   const novaLista = alunos.map((aluno: any) => {
-    if (aluno.nome === this.alunoEditado) {
+    if (aluno.nome === this.alunoEditando) {
       return {
         ...aluno,
         nome: this.novoNome,

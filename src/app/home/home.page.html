@@ -60,7 +60,30 @@
         Adicionar aluno Pedro
       </ion-button>
 
-      
+  @if (alunoEditando !== null) {
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>Editar aluno</ion-card-title>
+      </ion-card-header>
+
+      <ion-card-content>
+        <ion-input
+          label="Novo nome"
+          [(ngModel)]="novoNome">
+        </ion-input>
+
+        <ion-input
+          label="Idade"
+          type="number"
+          [(ngModel)]="idade">
+        </ion-input>
+
+        <ion-button (click)="salvarEdicao()">
+          Salvar alterações
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+  }
 
   <!-- Card do sistema -->
   <ion-card>
@@ -124,6 +147,11 @@
             color="danger"
             (click)="removerAlunoLista(aluno.nome)">
               Excluir
+            </ion-button>
+            <ion-button
+              color="warning"
+              (click)="iniciarEdicao(aluno)">
+              Editar
             </ion-button>
           </ion-item>
         }
