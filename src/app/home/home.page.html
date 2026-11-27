@@ -1,21 +1,140 @@
+
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title> Blank </ion-title>
+    <ion-title>Meu primeiro aplicativo</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
   <ion-header collapse="condense">
     <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
+      <ion-title size="large">Meu primeiro aplicativo</ion-title>
     </ion-toolbar>
   </ion-header>
 
   <div id="container">
-    <strong>Ready to create an app?</strong>
+    <strong>Bem-vindo ao Sistema de Alunos!</strong>
     <p>
-      Start with Ionic
-      <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a>
+      Aprenda a desenvolver aplicativos com Ionic
+      <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">
+        Componentes do Ionic
+      </a>
     </p>
   </div>
+
+  <!-- Botões de teste -->
+      <!-- Ionic Storage: salvar nome -->
+      <ion-button (click)="salvarNome()">
+        Salvar nome localmente
+      </ion-button>
+      <!-- Ionic Storage: buscar nome -->
+      <ion-button color="success" (click)="buscarNome()">
+        Buscar nome salvo
+      </ion-button>
+      <!--Ionic Storage: excluir nome-->
+      <ion-button color="danger" (click)="excluirNome()">
+        Excluir nome salvo
+      </ion-button>
+      <!--Ionic Storage: limpar nomes-->
+      <ion-button color="medium" (click)="limparStorage()">
+        Limpar armazenameto
+      </ion-button>
+
+      <ion-button (click)="SalvarAluno()">
+        Salvar aluno completo
+      </ion-button>
+
+      <ion-button color="success" (click)="buscarAluno()">
+        Buscar aluno completo
+      </ion-button>
+
+      <ion-button (click)="salvarListaAlunos()">
+        Salvar lista de alunos
+      </ion-button>
+
+      <ion-button color="success" (click)="buscarListaAlunos()">
+        Buscar lista de alunos
+      </ion-button>
+
+      <ion-button color="tertiary" (click)="adicionarAlunoLista()" >
+        Adicionar aluno Pedro
+      </ion-button>
+
+      
+
+  <!-- Card do sistema -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Sistema de Alunos</ion-card-title>
+      <ion-card-subtitle>Gerenciamento escolar</ion-card-subtitle>
+    </ion-card-header>
+
+    <ion-card-content>
+      Bem-vindo ao sistema de gerenciamento de alunos!
+
+      <ion-button expand="block" routerLink="/alunos">
+        Acessar alunos
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Card de cadastro e teste de dados -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Cadastro de alunos</ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <ion-input
+        label="Nome"
+        placeholder="Digite seu nome"
+        (ionInput)="nome = $event.detail.value ?? ''">
+      </ion-input>
+
+      <p>Nome do aluno: {{ nome }}</p>
+
+      <ion-input
+        label="E-mail"
+        type="email"
+        placeholder="Digite seu e-mail"
+        (ionInput)="email = $event.detail.value ?? ''">
+      </ion-input>
+
+      <p>E-mail do aluno: {{ email }}</p>
+
+      <ion-input
+        label="Idade"
+        type="number"
+        placeholder="Digite sua idade"
+        (ionInput)="idade = $event.detail.value ? +$event.detail.value : null">
+      </ion-input>
+      <p>Idade do aluno: {{ idade }}</p>
+    </ion-card-content>
+  </ion-card>
+
+      <ion-list>
+        @for (aluno of alunosSalvos; track aluno) {
+          <ion-item>
+            <ion-label>
+              <h2>{{ aluno.nome }}</h2>
+              <p>Idade: {{ aluno.idade }}</p>
+            </ion-label>
+
+            <ion-button
+            color="danger"
+            (click)="removerAlunoLista(aluno.nome)">
+              Excluir
+            </ion-button>
+          </ion-item>
+        }
+      </ion-list>
+
+  <!-- Eventos e navegação -->
+  <ion-button (click)="mostrarMensagem()">
+    Testar clique
+  </ion-button>
+
+  <ion-button routerLink="/alunos">
+    Ver alunos
+  </ion-button>
 </ion-content>

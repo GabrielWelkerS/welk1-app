@@ -1,27 +1,39 @@
 #container {
+  position: relative;
+  padding: 20px;
   text-align: center;
-
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  margin-top: 20px;
+  margin-bottom: 20px;
 }
 
 #container strong {
-  font-size: 20px;
-  line-height: 26px;
+  font-size: 26px;
+  line-height: 32px;
+  color: #3880ff;
 }
 
 #container p {
   font-size: 16px;
   line-height: 22px;
-
-  color: #8c8c8c;
-
+  color: #555555;
   margin: 0;
 }
 
 #container a {
   text-decoration: none;
+}
+
+ion-card {
+  margin: 16px;
+  border-radius: 12px;
+}
+
+ion-card-title {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+ion-button {
+  --border-radius: 8px;
+  font-weight: 600;
 }

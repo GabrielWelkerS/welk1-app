@@ -1,12 +1,170 @@
-import { Component } from '@angular/core';
-import { IonHeader, IonToolbar, IonTitle, IonContent } from '@ionic/angular';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonInput, IonList, IonItem, IonLabel } from '@ionic/angular';
+
+//Ionic Storage: Import
+import { StorageService } from '../services/storage';
 
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent],
+  imports: [IonItem, IonList, IonCardContent, IonCardSubtitle, IonCardTitle, IonCardHeader, IonCard, IonButton, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, RouterLink, IonLabel],
 })
 export class HomePage {
+
+  private cdr = inject(ChangeDetectorRef);
+  //Storage injetado
+  private storageService = inject(StorageService);
+  //Ionic Storage: Método para salvar infomrações
+  async salvarNome(): Promise<void> {
+    await this.storageService.salvar('nome', this.nome);
+
+    alert('Nome salvo com sucesso!');
+  }
+  //Ionic Storage: Método para recuperar informações
+  async buscarNome(): Promise<void> {
+    const nomeSalvo = await this.storageService.buscar('nome');
+
+    alert('Nome armazenado: ' + nomeSalvo);
+  }
+  //Ionic Storage: Método para remover informações
+  async excluirNome(): Promise<void> {
+    await this.storageService.excluir('nome');
+
+    alert('Nome excluido com seucesso!');
+  }
+  //Ionic Storage: Método para apagar todos os registro
+  async limparStorage(): Promise<void> {
+    await this.storageService.limpar();
+
+    alert('Armazenamento limpo com sucesso!');
+  }
+  //Ionic Storage: Método pega os valores digitados nos campos e salva todos juntos.
+  async SalvarAluno(): Promise<void> {
+    const aluno = {
+      nome: this.nome,
+      email: this.email,
+      idade: this.idade
+    };
+    await this.storageService.salvar('aluno', aluno);
+    alert('Aluno salvo localmente!');
+  }
+
+  //Ioni Storage: Método para recuperar o objeto completo.
+  async buscarAluno(): Promise<void> {
+    const alunoSalvo = await this.storageService.buscar('aluno');
+
+    console.log('Aluno armazenado: ', alunoSalvo);
+
+    alert(
+      `
+      Nome: ${alunoSalvo.nome}
+      E-mail: ${alunoSalvo.email}
+      Idade: ${alunoSalvo.idade}
+      `
+    );
+  }
+  //Ionic Storage: listas de objetos.
+  async salvarListaAlunos(): Promise<void> {
+    const alunos = [
+      {nome: 'Gabriel', idade: 29},
+      {nome: 'Maria', idade: 22},
+      {nome: 'João', idade: 25}
+    ];
+    await this.storageService.salvar('alunos', alunos);
+
+    alert('Lista de alunos salva com sucesso!');
+  }
+  //Ionic Storage: Método para recuperar a lista de alunos.
+  async buscarListaAlunos(): Promise<void> {
+    const alunos = await this.storageService.buscar('alunos');
+
+    this.alunosSalvos = alunos ?? [];
+    this.cdr.detectChanges();
+
+    console.log('Alunos na tela:', this.alunosSalvos.length);
+    console.log('Lista de alunos:', this.alunosSalvos);
+  }
+
+  //Armazenar os alunos recuperados do Ionic Storage.
+  alunosSalvos: any[] = [];
+
+  //Adicionar alunos no armazenamento local
+  async adicionarAlunoLista(): Promise<void> {
+    const alunos = await this.storageService.buscar('alunos') ?? [];
+
+    const novoAluno = {
+      nome: 'Pedro',
+      idade: 30
+    };
+
+    alunos.push(novoAluno);
+    await this.storageService.salvar('alunos', alunos);
+
+    this.alunosSalvos = alunos;
+    this.cdr.detectChanges();
+
+    alert('Aluno adicionado com sucesso!');
+  }
+
+  //Remover um launo da lista.
+  async removerAlunoLista(nome: string): Promise<void> {
+    const alunos = await this.storageService.buscar('alunos') ?? [];
+
+    const novaLista = alunos.filter(
+      (aluno: any) => aluno.nome !== nome
+    );
+    
+    await this.storageService.salvar('alunos', novaLista);
+
+    this.alunosSalvos = novaLista;
+    this.cdr.detectChanges();
+  }
+  
+  alunoEditado: string | null = null;
+  novoNome: string = '';
+
+  nome: string = '';
+  email: string = '';
+  idade: number | null = null;
+
+  
+mostrarMensagem(): void {
+  alert('Botão clicado com sucesso!');
+}
+
+iniciarEdicao(aluno: any): void {
+  this.alunoEditado = aluno.name;
+  this.novoNome = aluno.nome;
+  this.idade = aluno.idade;
+}
+
+//Método que salva as alterações.
+async salvarEdicao(): Promise<void> {
+  if (this.alunoEditado === null) {
+    return;
+  }
+
+  const alunos = await this.storageService.buscar('alunos') ?? [];
+
+  const novaLista = alunos.map((aluno: any) => {
+    if (aluno.nome === this.alunoEditado) {
+      return {
+        ...aluno,
+        nome: this.novoNome,
+        idade: this.idade
+      };
+    }
+    return aluno;
+  });
+
+  await this.storageService.salvar('alunos', novaLista);
+
+  this.alunosSalvos = novaLista;
+  this.cdr.detectChanges();
+
+  alert('Aluno atualizado com sucesso!');
+}
   constructor() {}
 }

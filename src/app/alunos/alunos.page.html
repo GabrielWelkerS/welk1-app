@@ -1,0 +1,91 @@
+<ion-content [fullscreen]="true">
+  <ion-header>
+  <ion-toolbar>
+    <ion-title>Alunos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+
+<ion-button routerLink="/home">
+    Voltar para inicio
+</ion-button>
+
+<ion-card>
+  <ion-card-header>
+    <ion-card-title>
+      Cadastrar aluno
+    </ion-card-title>
+  </ion-card-header>
+
+  <ion-card-content>
+
+    <ion-input
+      label="Nome"
+      placeholder="Digite o nome"
+      [(ngModel)]="nome">
+    </ion-input>
+
+    <ion-input
+      label="E-mail"
+      type="email"
+      placeholder="Digite o e-mail"
+      [(ngModel)]="email">
+    </ion-input>
+
+    <ion-input
+      label="Idade"
+      type="number"
+      placeholder="Digite a idade"
+      [(ngModel)]="idade">
+    </ion-input>
+
+    <ion-button expand="block" (click)="alunoEditando === null ? cadastrar() : salvarEdicao()">
+      {{ alunoEditando === null ? 'Cadastrar' : 'Salvar edição' }}
+    </ion-button>
+
+    @if (alunoEditando !== null) {
+      <ion-button expand = "block" color="medium" (click)="cancelarEdicao()">
+        Cancelar edição
+      </ion-button>
+    }
+
+  </ion-card-content>
+</ion-card>
+
+<div class="ion-padding">
+
+
+<ion-list>
+  @for (aluno of alunos; track aluno.id) {
+    <ion-item lines="full">
+      <ion-label>
+        <h2>{{ aluno.nome }}</h2>
+        <p>E-mail: {{ aluno.email }}</p>
+        <p>Idade: {{ aluno.idade }}</p>
+      </ion-label>
+
+      <ion-button
+        color="danger"
+        (click)="excluir($index)">
+          Excluir
+      </ion-button>
+
+      <ion-button 
+        color="primary" 
+        (click)="editar($index)">
+          Editar
+      </ion-button>
+    </ion-item>
+  }
+  @empty {
+    <ion-item>
+      <ion-label>Nenhum aluno cadastrado.</ion-label>
+    </ion-item>
+  }
+</ion-list>
+
+<ion-button (click)="perguntarNome()">
+  Perguntar nome
+</ion-button>
+
+</div>
