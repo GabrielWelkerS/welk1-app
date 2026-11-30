@@ -158,9 +158,30 @@
       </ion-list>
 
   <!-- Eventos e navegação -->
+
+  <ion-button color="primary" (click)="mostrarAlerta()">
+    Mostrar alerta Ionic
+  </ion-button>
+
+  <ion-button color="danger" (click)="confirmarExclusao()">
+    Testas confirmação de exlcusão
+  </ion-button>
+
+  <ion-button color="success" (click)="mostrarToast()">
+  Mostrar mensagem Toast
+</ion-button>
+
   <ion-button (click)="mostrarMensagem()">
     Testar clique
   </ion-button>
+
+  <ion-button color="tertiary" (click)="mostrarCarregamento()">
+  Testar carregamento
+</ion-button>
+
+<ion-button color="warning" (click)="testarCarregamento()">
+  Testar fechamento manual
+</ion-button>
 
   <ion-button routerLink="/alunos">
     Ver alunos

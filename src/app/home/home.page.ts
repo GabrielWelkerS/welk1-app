@@ -1,11 +1,10 @@
-import { Component, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, ChangeDetectorRef,  } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonInput, IonList, IonItem, IonLabel } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonInput, IonList, IonItem, IonLabel, AlertController, ToastController, LoadingController } from '@ionic/angular';
 
 //Ionic Storage: Import
 import { StorageService } from '../services/storage';
-import { retry } from 'rxjs';
 
 @Component({
   selector: 'app-home',
@@ -15,6 +14,12 @@ import { retry } from 'rxjs';
 })
 export class HomePage {
 
+  private loadingController = inject(LoadingController);
+
+  private toastController = inject(ToastController);
+  //Isso permite utilizar o AlertController em qualquer método da classe.
+  private alertController = inject(AlertController);
+  //Atualização rápida
   private cdr = inject(ChangeDetectorRef);
   //Storage injetado
   private storageService = inject(StorageService);
@@ -80,11 +85,18 @@ export class HomePage {
   }
   //Ionic Storage: Método para recuperar a lista de alunos.
   async buscarListaAlunos(): Promise<void> {
+  const loading = await this.loadingController.create({
+    message: 'Buscando alunos...',
+    spinner: 'crescent'
+  });
+
+  await loading.present();
+
+  try {
     const alunos = await this.storageService.buscar('alunos');
 
     this.alunosSalvos = alunos ?? [];
 
-    //Tratar quando a lista de alunos estiver vazia.
     if (this.alunosSalvos.length === 0) {
       alert('Nenhum aluno cadastrado!');
       return;
@@ -94,7 +106,17 @@ export class HomePage {
 
     console.log('Alunos na tela:', this.alunosSalvos.length);
     console.log('Lista de alunos:', this.alunosSalvos);
+
+  } 
+  catch (erro) {
+  console.error('Erro ao buscar alunos:', erro);
+  alert('Ocorreu um erro ao buscar os alunos!');
   }
+  
+  finally {
+    await loading.dismiss();
+  }
+}
 
   //Armazenar os alunos recuperados do Ionic Storage.
   alunosSalvos: any[] = [];
@@ -151,6 +173,7 @@ export class HomePage {
 
     this.alunosSalvos = novaLista;
     this.cdr.detectChanges();
+    this.mostrarToast();
   }
   
   alunoEditando: string | null = null;
@@ -197,5 +220,71 @@ async salvarEdicao(): Promise<void> {
 
   alert('Aluno atualizado com sucesso!');
 }
+
+async mostrarAlerta(): Promise<void> {
+  const alert = await this.alertController.create({
+    header: 'Atenção!',
+    message: 'Este é meu primeiro alerta com Ionic.',
+    buttons: ['OK']
+  });
+  await alert.present();
+}
+
+async confirmarExclusao(): Promise<void> {
+  const alerta = await this.alertController.create({
+    header: 'Confirmar exclusão',
+    message: 'Tem certeza que deseja excluir este aluno?',
+    buttons: [
+      {
+        text: 'Cancelar',
+        role: 'cancel'
+      },
+      {
+        text: 'Excluir',
+        role: 'confirm',
+        handler: () => {
+          window.alert('Aluno excluído!');
+        }
+      }
+    ]
+  });
+
+  await alerta.present();
+}
+
+async mostrarToast(): Promise<void> {
+  const toast = await this.toastController.create({
+    message: 'Aluno excluido com sucesso!',
+    duration: 3000,
+    position: 'bottom',
+    color: 'success'
+  });
+
+  await toast.present();
+}
+
+async mostrarCarregamento(): Promise<void> {
+  const loading = await this.loadingController.create({
+    message: 'Carregando...',
+    duration: 3000,
+    spinner: 'crescent'
+  });
+
+  await loading.present();
+}
+
+async testarCarregamento(): Promise<void> {
+  const loading = await this.loadingController.create({
+    message: 'Aguarde...',
+    spinner: 'crescent'
+  });
+
+  await loading.present();
+
+  setTimeout(async () => {
+    await loading.dismiss();
+  }, 3000);
+}
+
   constructor() {}
 }
