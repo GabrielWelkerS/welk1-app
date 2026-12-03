@@ -59,6 +59,68 @@ export class SqliteService {
         await this.inicializarBanco();
         await this.criarTabelaAlunos();
     }
+    //Verificar se a tabela alunos realmente foi criada.
+    async testarBanco(): Promise<void> {
+        const resultado = await this.db.query(
+            'SELECT name FROM sqlite_master WHERE type = "table";'
+        );
+        console.log('Tabelas do banco:', JSON.stringify(resultado.values, null, 2));
 
+        const alunos = await this.db.query('SELECT * FROM alunos;');
+        console.log('Alunos cadastrados:', JSON.stringify(alunos.values, null, 2));
+    }
+    //Adicionar aluno ao banco de dados.
+   async cadastrarAluno(): Promise<void> {
+    const sql = `
+        INSERT INTO alunos (nome, email, idade)
+        VALUES (?, ?, ?);
+    `;
+
+    const valores = ['Gabriel', 'gabriel@email.com', 29];
+
+    await this.db.run(sql, valores);
+
+    console.log('Aluno cadastrado com sucesso!');
+    }
+
+    async listarAlunos(): Promise<any[]> {
+        const resultado = await this.db.query(
+            'SELECT * FROM alunos;'
+        );
+        return resultado.values ?? [];
+    }
+
+    async buscarAlunoPorId(id: number): Promise<any> {
+        const resultado = await this.db.query(
+            'SELECT * FROM alunos  WHERE id = ?;',
+            [id]
+        );
+        return resultado.values?.[0] ?? null;
+    }
+
+    async atualizarAluno(id: number, idade: number): Promise<void> {
+        const sql = `
+            UPDATE alunos
+            SET idade = ?
+            WHERE id = ?;
+        `;
+
+        const valores = [idade, id];
+
+        await this.db.run(sql, valores);
+
+        console.log('Aluno atualizado com sucesso!');
+    }
+
+    async excluirAluno(id: number): Promise<void> {
+        const sql = `
+            DELETE FROM alunos
+            WHERE id = ?;
+        `;
+        await this.db.run(sql, [id]);
+
+        console.log('Aluno excluido com sucesso!');
+    }
 
 }
+
