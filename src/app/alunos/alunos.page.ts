@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonRouterLink, IonItem, IonLabel, IonList, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonInput, ToastController, LoadingController, AlertController} from '@ionic/angular';
 
+import { SqliteService } from '../database/sqlite.services';
 import { AlunosService } from '../services/alunos';
 
 @Component({
@@ -14,6 +15,7 @@ import { AlunosService } from '../services/alunos';
   imports: [IonList, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButton, IonRouterLink, RouterLink, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonInput],
 })
 export class AlunosPage implements OnInit {
+  sqliteService = inject(SqliteService);
   //Injeção de dependências
   alunosService = inject(AlunosService);
   //Carregamento continuo.
@@ -136,12 +138,17 @@ export class AlunosPage implements OnInit {
       3. Armazena os alunos na variável alunos.
   */
   ngOnInit(): void {
-    this.alunosService.listar().subscribe(dados => {
-      console.log('Alunos recebidos:', dados);
+  this.sqliteService.configurarBanco()
+    .then(() => this.sqliteService.listarAlunos())
+    .then((dados) => {
+      console.log('Alunos recebidos do SQLite:', dados);
       this.alunos = dados;
       this.cdr.detectChanges();
+    })
+    .catch((erro) => {
+      console.error('Erro ao carregar alunos:', erro);
     });
-  }
+}
 
   nome: string = '';
   email: string = '';
@@ -159,42 +166,49 @@ export class AlunosPage implements OnInit {
     this.alunoEditando = aluno.id;
   }
 
-  
   async salvarEdicao(): Promise<void> {
-  if (this.alunoEditando === null) {
-    return;
-  }
+    if (this.alunoEditando === null) {
+      return;
+    }
+    const id = this.alunoEditando;
 
-  const id = this.alunoEditando;
+    const nome = this.nome;
+    const email = this.email;
+    const idade = this.idade;
 
-  const alunoAtualizado = {
-    nome: this.nome,
-    email: this.email,
-    idade: this.idade
-  };
+    if (!nome || !email || idade === null) {
+      this.mostrarMensagem('Preencha todos os campos!');
+      return;
+    }
+    const loading = await this.mostrarCarregamento();
 
-  const loading = await this.mostrarCarregamento();
+    try {
+      await this.sqliteService.atualizarAluno(
+        id,
+        nome,
+        email,
+        idade
+      );
 
-  this.alunosService.atualizar(id, alunoAtualizado).subscribe({
-    next: async () => {
       await loading.dismiss();
+      
       this.ngOnInit();
-      this.cdr.detectChanges();
-      this.mostrarMensagem('Aluno atualizado com suceeso!');
+
+      this.mostrarMensagem('Aluno atualizado com sucesso!');
 
       this.alunoEditando = null;
       this.nome = '';
       this.email = '';
       this.idade = null;
-    },
-    error: async () => {
+
+    } catch (erro) {
       await loading.dismiss();
+
+      console.error('Erro ao atualizar aluno:', erro);
+
       this.mostrarMensagem('Erro ao atualizar aluno!');
     }
-  });
-
-
-}
+  }
 
   cancelarEdicao(): void {
     this.alunoEditando = null;
@@ -204,36 +218,43 @@ export class AlunosPage implements OnInit {
     this.idade = null;
   }
 
-  async cadastrar(): Promise<void> {
-    if(!this.nome || !this.email || this.idade === null) {
-      alert('Preencha todos os campos!');
-      return
-    }
+ async cadastrar(): Promise<void> {
+  if (!this.nome || !this.email || this.idade === null) {
+    alert('Preencha todos os campos!');
+    return;
+  }
 
-    const loading = await this.mostrarCarregamento();
+  const nome = this.nome;
+  const email = this.email;
+  const idade = this.idade;
 
-    this.alunosService.cadastrar({
-      nome: this.nome,
-      email: this.email,
-      idade: this.idade
-    }).subscribe({
-        next: async () => {
-          await loading.dismiss();
-          this.ngOnInit();
-          this.mostrarMensagem('Aluno cadastrado com sucesso!');
-    },
-      error: async () => {
-          await loading.dismiss();
-          this.mostrarMensagem('Erro ao cadastrar aluno!');
-      }
-  });
+  const loading = await this.mostrarCarregamento();
+
+  try {
+    await this.sqliteService.cadastrarAluno(
+      nome,
+      email,
+      idade
+    );
+
+    await loading.dismiss();
+
+    this.ngOnInit();
+
+    this.mostrarMensagem('Aluno cadastrado com sucesso!');
 
     this.nome = '';
     this.email = '';
     this.idade = null;
 
-    console.log('Lista de alunos:', this.alunos);
+  } catch (erro) {
+    await loading.dismiss();
+
+    console.error('Erro ao cadastrar aluno:', erro);
+
+    this.mostrarMensagem('Erro ao cadastrar aluno!');
   }
+}
 
   async excluir(index: number): Promise<void> {
   
@@ -246,20 +267,27 @@ export class AlunosPage implements OnInit {
   const aluno = this.alunos[index];
 
   const loading = await this.mostrarCarregamento();
+  
+  try{
+    await this.sqliteService.excluirAluno(aluno.id);
 
-  this.alunosService.excluir(aluno.id).subscribe({
-    next: async () => {
       await loading.dismiss();
-      this.alunos = this.alunos.filter(item => item.id !== aluno.id);
+
+      this.alunos = this.alunos.filter(
+        item => item.id !== aluno.id
+      );
 
       this.cdr.detectChanges();
+
       this.mostrarMensagem('Aluno excluido com sucesso!');
-    },
-    error: async () => {
+    } catch (erro) {
+    
       await loading.dismiss();
+
+      console.error('Erro ao excluir aluno:', erro);
+
       this.mostrarMensagem('Erro ao excluir aluno!');
     }
-  });
 }
 
  

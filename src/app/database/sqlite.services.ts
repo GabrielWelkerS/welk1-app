@@ -50,7 +50,8 @@ export class SqliteService {
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nome TEXT NOT NULL,
                 email TEXT,
-                idade INTEGER
+                idade INTEGER,
+                sincronizado INTEGER DEFAULT 0
             );`
         );
     }
@@ -58,6 +59,7 @@ export class SqliteService {
     async configurarBanco(): Promise<void> {
         await this.inicializarBanco();
         await this.criarTabelaAlunos();
+        await this.adicionarColunaSincronizado();
     }
     //Verificar se a tabela alunos realmente foi criada.
     async testarBanco(): Promise<void> {
@@ -65,18 +67,21 @@ export class SqliteService {
             'SELECT name FROM sqlite_master WHERE type = "table";'
         );
         console.log('Tabelas do banco:', JSON.stringify(resultado.values, null, 2));
-
         const alunos = await this.db.query('SELECT * FROM alunos;');
         console.log('Alunos cadastrados:', JSON.stringify(alunos.values, null, 2));
     }
     //Adicionar aluno ao banco de dados.
-   async cadastrarAluno(): Promise<void> {
+   async cadastrarAluno(
+    nome:string,
+    email:string,
+    idade:number
+   ): Promise<void> {
     const sql = `
         INSERT INTO alunos (nome, email, idade)
         VALUES (?, ?, ?);
     `;
 
-    const valores = ['Gabriel', 'gabriel@email.com', 29];
+    const valores = [nome, email, idade];
 
     await this.db.run(sql, valores);
 
@@ -98,14 +103,19 @@ export class SqliteService {
         return resultado.values?.[0] ?? null;
     }
 
-    async atualizarAluno(id: number, idade: number): Promise<void> {
+    async atualizarAluno(
+        id: number,
+        nome: string,
+        email: string,
+        idade: number
+    ): Promise<void> {
         const sql = `
             UPDATE alunos
-            SET idade = ?
+            SET nome = ?, email = ?, idade = ?
             WHERE id = ?;
         `;
 
-        const valores = [idade, id];
+        const valores = [nome, email, idade, id];
 
         await this.db.run(sql, valores);
 
@@ -121,6 +131,25 @@ export class SqliteService {
 
         console.log('Aluno excluido com sucesso!');
     }
+
+    //mMigração de dados para o SQLite
+        async adicionarColunaSincronizado(): Promise<void> {
+            const resultado = await this.db.query(
+                'PRAGMA table_info(alunos);'
+            );
+
+            const colunaExiste = resultado.values?.some(
+                (coluna: any) => coluna.name === 'sincronizado'
+            );
+
+            if (!colunaExiste) {
+                await this.db.execute(
+                    `ALTER TABLE alunos 
+                    ADD COLUMN sincronizado INTEGER DEFAULT 0;`
+                );
+                console.log('Clouna sincronizada adicionada com sucesso!');
+            }
+        }
 
 }
 
