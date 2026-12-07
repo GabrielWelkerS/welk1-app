@@ -139,6 +139,7 @@ export class AlunosPage implements OnInit {
   */
   ngOnInit(): void {
   this.sqliteService.configurarBanco()
+    .then(() => this.sqliteService.testarBanco())
     .then(() => this.sqliteService.listarAlunos())
     .then((dados) => {
       console.log('Alunos recebidos do SQLite:', dados);

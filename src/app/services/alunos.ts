@@ -7,7 +7,7 @@ import type { Observable } from "rxjs";
 })
 export class AlunosService {
     private http = inject(HttpClient);
-    private apiUrl = 'http://localhost:8080/alunos';
+    private apiUrl = 'http://192.168.1.74:8080/alunos';
 
     listar(): Observable<any[]> {
         return this.http.get<any[]>(this.apiUrl);
