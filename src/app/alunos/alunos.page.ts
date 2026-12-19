@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
-import type { OnInit} from '@angular/core';
+import type { OnInit, OnDestroy } from '@angular/core';
 import { Component, inject, ChangeDetectorRef} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { Network } from '@capacitor/network';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonRouterLink, IonItem, IonLabel, IonList, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonInput, ToastController, LoadingController, AlertController} from '@ionic/angular';
 
 import { SqliteService } from '../database/sqlite.services';
@@ -14,7 +16,7 @@ import { AlunosService } from '../services/alunos';
   styleUrls: ['./alunos.page.scss'],
   imports: [IonList, IonLabel, IonItem, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButton, IonRouterLink, RouterLink, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonInput],
 })
-export class AlunosPage implements OnInit {
+export class AlunosPage implements OnInit, OnDestroy {
   sqliteService = inject(SqliteService);
   //Injeção de dependências
   alunosService = inject(AlunosService);
@@ -26,6 +28,58 @@ export class AlunosPage implements OnInit {
   private alertController = inject(AlertController);
   //Mostrar uma animação de carregamento
   private loadingController = inject(LoadingController);
+  // Armazenar a referência do listener para permitir controlar e remover o monitoramento da conexão.
+  private networkListener?: PluginListenerHandle;
+  //Controlar se já existe uma sincronização em andamento.
+  private sincronizando = false;
+
+
+  private async monitorarConexao(): Promise<void> {
+    if (this.networkListener) {
+      return;
+    }
+
+    this.networkListener = await Network.addListener(
+      'networkStatusChange',
+      async (status) => {
+
+      console.log('Estado da conexão:', status.connected);
+
+      if (status.connected) {
+        console.log('Internet restabelecida!');
+
+      try {
+        await this.atualizarListaAlunos();
+
+      } catch (erro) {
+        console.log('Erro na sincronização automática:', erro);
+      }
+      }
+    });
+  }
+
+  // Atualizar a lista de alunos exibida na tela.
+  private async atualizarListaAlunos(): Promise<void> {
+    this.alunos = await this.sqliteService.listarAlunos();
+    this.cdr.detectChanges();
+  }
+
+  //Executar a sincronização evitando operações simultâneas.
+  private async executarSincronizacao(): Promise<void> {
+    if (this.sincronizando) {
+      console.log('Sincronização já está em andamento!');
+      return;
+    }
+    this.sincronizando = true;
+
+    try {
+      await this.sqliteService.sincronizarAlunos();
+      await this.atualizarListaAlunos();
+
+    } finally {
+      this.sincronizando = false;
+    }
+  }
 
   //Método para exibir uma caixa de confirmação.
   async confirmarExclusao(): Promise<boolean> {
@@ -138,16 +192,20 @@ export class AlunosPage implements OnInit {
       3. Armazena os alunos na variável alunos.
   */
   ngOnInit(): void {
+
+  // Iniciar o banco SQLite.
   this.sqliteService.configurarBanco()
+    // Iniciar o monitoramento da conexão.
+    .then(() => this.monitorarConexao())
+    // Testar o funcionamento do banco.
     .then(() => this.sqliteService.testarBanco())
-    .then(() => this.sqliteService.listarAlunos())
-    .then((dados) => {
-      console.log('Alunos recebidos do SQLite:', dados);
-      this.alunos = dados;
-      this.cdr.detectChanges();
-    })
+    // Sincronizar os dados locais com o Spring Boot.
+    .then(() => this.sqliteService.testarBanco())
+    // Sincronizar os dados locais com o Spring Boot.
+    .then(() => this.executarSincronizacao())
+
     .catch((erro) => {
-      console.error('Erro ao carregar alunos:', erro);
+      console.log('Erro ao carregar alunos:', erro);
     });
 }
 
@@ -193,7 +251,7 @@ export class AlunosPage implements OnInit {
 
       await loading.dismiss();
       
-      this.ngOnInit();
+      await this.executarSincronizacao();
 
       this.mostrarMensagem('Aluno atualizado com sucesso!');
 
@@ -240,7 +298,13 @@ export class AlunosPage implements OnInit {
 
     await loading.dismiss();
 
-    this.ngOnInit();
+    try {
+      await this.executarSincronizacao();
+
+    } catch (erro) {
+      console.warn('Cadastro salvo localmente. Sincronização pendente:', erro);
+      await this.atualizarListaAlunos();
+    }
 
     this.mostrarMensagem('Aluno cadastrado com sucesso!');
 
@@ -274,11 +338,7 @@ export class AlunosPage implements OnInit {
 
       await loading.dismiss();
 
-      this.alunos = this.alunos.filter(
-        item => item.id !== aluno.id
-      );
-
-      this.cdr.detectChanges();
+      await this.executarSincronizacao();
 
       this.mostrarMensagem('Aluno excluido com sucesso!');
     } catch (erro) {
@@ -291,6 +351,11 @@ export class AlunosPage implements OnInit {
     }
 }
 
+  // Remove o monitoramento da conexão quando a página é destruida.
+  ngOnDestroy(): void {
+    this.networkListener?.remove();
+    this.networkListener = undefined;
+  }
  
   constructor() {}
 
